@@ -55,7 +55,7 @@ const LIDAS=1350, nivel=(q,a,m)=>q>=a?3:q>=m?2:1, QN={3:.45,2:.25,1:.1};
 const PESO=DISC.reduce((s,d)=>s+d.peso,0);
 const imp=t=>S.pesos[t]?.imp||T[t].imp;
 /* posição do subtópico entre os da mesma aula, empates dividem a posição */
-const posT=t=>{const v=T[t].a.t.map(x=>W[T[t].d.id+'-'+x[0]]);return v.length<2?null:[1+v.filter(x=>x>W[t]+1e-9).length,v.length]};
+const posT=t=>{const v=T[t].a.t.map(x=>W[T[t].d.id+'-'+x[0]]);return v.length<2?null:[1+v.filter(x=>x>W[t]+1e-9).length,v.length,(r=>r>=1.25?3:r>=.7?2:1)(W[t]*v.length/(v.reduce((a,b)=>a+b,0)||1))]};
 const rot=t=>T[t]?`${T[t].d.nome} ${T[t].n}`:t, nomeT=t=>T[t]?.nome||t;
 let W={},corte=0;
 function pesos(){ // peso de cada tópico na prova inteira; se ele mudou a relevância na mão, vale o valor típico daquele nível
