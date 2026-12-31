@@ -1,6 +1,8 @@
 /* só da versão com Supabase */
 .entrar .lado,.entrar .topo-m,.entrar .barra-m{display:none!important}
 #semrede{position:fixed;inset:0 0 auto;z-index:50;background:var(--al-s);color:var(--al);padding:calc(6px + env(safe-area-inset-top)) 14px 6px;text-align:center;font-weight:600;font-size:14px}
+#novav{position:sticky;top:0;z-index:49;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;background:var(--sup2);color:var(--tx);border-bottom:1px solid var(--lin2);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;font-weight:600;font-size:15px}
+body:has(#novav) .barq{top:62px}body:has(.pvg) #novav{display:none}
 .ctl{color:var(--tx2);text-align:center;font-size:14px;padding:6px}
 /* iPhone aberto pela tela inicial: respeita a câmera e a barra de baixo */
 @media(max-width:900px){.topo-m{padding-top:calc(10px + env(safe-area-inset-top))}.barra-m{padding-bottom:calc(4px + env(safe-area-inset-bottom))}.foco .miolo{padding-top:calc(16px + env(safe-area-inset-top))}.larga .miolo{padding-top:calc(8px + env(safe-area-inset-top))}.pvbarc{padding-bottom:calc(4px + env(safe-area-inset-bottom))}.larga .pdfv,.pvg.fo .folha{height:calc(100dvh - 172px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.mais{bottom:calc(70px + env(safe-area-inset-bottom))}#aviso{margin-bottom:env(safe-area-inset-bottom)}}

@@ -45,7 +45,16 @@ async function busca(ini){const l=await puxa(ini?'':ultimo&&new Date(new Date(ul
 const atualiza=()=>indo??=busca().catch(e=>console.warn('atualizar',e.message)).finally(()=>indo=null);
 let marcado=0;
 function inicia(){if(marcado)return;marcado=1;setTimeout(async()=>{for(let n=0;;n++)try{await sobe();await busca(1);break}catch(e){console.warn('abrir',e.message);if(!semRede(e)&&n>2)return Object.values(ouve).forEach(o=>o.er(e));await new Promise(k=>setTimeout(k,Math.min(15e3,1500*(n+1))))}
-  setInterval(()=>{if(!document.hidden){atualiza();assina(Object.keys(links))}},45e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden){atualiza();assina(Object.keys(links))}});addEventListener('online',()=>{sobe();atualiza()})},0)}
+  const ve=async volta=>{if(document.hidden||await versao(volta))return;atualiza();assina(Object.keys(links))};setInterval(ve,45e3);document.addEventListener('visibilitychange',()=>ve(true));addEventListener('hashchange',()=>troca(true));addEventListener('online',()=>{sobe();atualiza()})},0)}
+
+/* aba aberta há muito tempo: se o site mudou, os dados novos podem não combinar com as telas antigas. Confere a versão antes de buscar dados.
+   Recarrega sozinho só ao voltar para a aba ou trocar de tela, e nunca no meio de questão, prova, cartão ou texto digitado; nesses casos mostra o aviso */
+const VER=t=>[...new Set(t.match(/[\w/-]+\.(?:js|css)\?v=[0-9a-f]{8}/g)||[])].sort().join(),minha=VER(document.documentElement.innerHTML);let nova='';
+const livre=()=>!fila.length&&/^(|hoje|planejamento|disciplinas.*|disciplina-.*|historico|estatisticas|revisoes|treino|fixacao|mentoria|erros)$/.test(location.hash.slice(1))&&!document.querySelector('.veu,dialog[open]')&&![...document.querySelectorAll('#app textarea,#app input:not([type=checkbox]):not([type=radio])')].some(e=>e.value!==e.defaultValue);
+function troca(pode){if(!nova)return false;let ja=nova;try{ja=sessionStorage.getItem('trocou')||''}catch{}
+  if(pode===true&&ja!==nova&&livre()){sessionStorage.setItem('trocou',nova);location.reload();return true}
+  if(!$i('novav')){const e=document.createElement('div');e.id='novav';e.setAttribute('role','status');e.innerHTML='<span>O site foi atualizado.</span> <button>Atualizar agora</button>';e.lastChild.onclick=()=>location.reload();document.body.prepend(e)}return false}
+async function versao(pode){try{const x=await fetch(location.pathname,{cache:'no-store'}),t=x.ok?VER(await x.text()):'';if(t.includes('nuvem.js'))nova=t===minha?'':t;if(!nova)$i('novav')?.remove()}catch{}return troca(pode)}
 
 /* gravação em fila única, na ordem em que foi feita */
 let fila=[];try{fila=JSON.parse(localStorage.getItem(FILA)||'[]')}catch{}
