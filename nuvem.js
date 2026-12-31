@@ -81,6 +81,12 @@ async function restaura(x,diz){confere(x);let k=0;for(const a of x.arquivos){diz
   diz('Conferindo…');const t=await puxa(''),tem=new Map(t.map(r=>[r.col+'/'+r.id,r.data])),ig=(a,b)=>JSON.stringify(ord(a))===JSON.stringify(ord(b)),falta=Object.keys(x.docs).filter(p=>!ig(tem.get(p),x.docs[p]));if(falta.length)throw erro(falta.length+' registros não conferem: '+falta.slice(0,3).join(', '));return{docs:l.length,arquivos:x.arquivos.length}}
 const ord=v=>Array.isArray(v)?v.map(ord):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,ord(v[k])])):v;
 
-window.NUVEM={url_arq:id=>links[id]?.u||'',copia,confere,restaura,baixa,sair:()=>sb.auth.signOut({scope:'local'}),pendentes:()=>fila.length,email:async()=>(await sb.auth.getSession()).data.session?.user.email||''};
+/* instalar como aplicativo: o Chrome avisa quando dá, e o botão aparece na tela Conta */
+let convite=null;const noApp=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const avisaApp=()=>dispatchEvent(new Event('app-mudou'));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;avisaApp()});addEventListener('appinstalled',()=>{convite=null;avisaApp()});
+const app={dentro:noApp,pode:()=>!!convite,instala:async()=>{const c=convite;if(!c)return'';convite=null;await c.prompt();const r=(await c.userChoice).outcome;avisaApp();return r}};
+
+window.NUVEM={app,url_arq:id=>links[id]?.u||'',copia,confere,restaura,baixa,sair:()=>sb.auth.signOut({scope:'local'}),pendentes:()=>fila.length,email:async()=>(await sb.auth.getSession()).data.session?.user.email||''};
 window.claude={use:async n=>{await entrou;return{db,assets,downloads}[n]||null}};
 })();
