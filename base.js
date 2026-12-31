@@ -27,6 +27,10 @@
    config/geral {metaSemanal,estudeiLidoEm,limiteErros,verTags,prova} */
 const $=(s,r=document)=>r.querySelector(s), app=$('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* comentário rico: "## título", "- item", "| a | b |" (1ª linha = cabeçalho), **negrito**. Sempre escapado antes. */
+const neg=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b class="forte">$1</b>').replace(/\*([^*\s][^*]*)\*/g,'<i>$1</i>');
+const rico=t=>{let h='',li=[],tb=[];const cel=l=>l.trim().slice(1,-1).split('|').map(c=>neg(c.trim())),sai=()=>{if(li.length)h+=`<ul class="rl">${li.map(x=>`<li>${neg(x)}</li>`).join('')}</ul>`;if(tb.length){const[c,...r]=tb.map(cel);h+=`<div class="rtb"><table><thead><tr>${c.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${r.map(l=>`<tr>${l.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}li=[];tb=[]};
+  for(const l of String(t??'').split(/\n+/)){if(/^- /.test(l)){if(tb.length)sai();li.push(l.slice(2))}else if(/^\|.*\|\s*$/.test(l)){if(li.length)sai();tb.push(l)}else{sai();if(/^## /.test(l))h+=`<h3>${esc(l.slice(3))}</h3>`;else if(l.trim())h+=`<p>${neg(l)}</p>`}}sai();return h};
 const par=t=>String(t??'').split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('');
 const NOMES=['questoes','aulas','materiais','mentoria','sessoes','revisoes','erros','externas','pesos','marcas','sinalizacoes','config','estudos','feitos','plano','flash','flashdia','simulados','notas','provas'];
 const S=Object.fromEntries(NOMES.map(n=>[n,{}]));

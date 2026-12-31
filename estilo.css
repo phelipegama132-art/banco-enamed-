@@ -221,3 +221,7 @@ details.q{border-top:1px solid var(--lin);margin-top:12px;padding-top:8px}detail
 .bl.anki{background:light-dark(#c9ecff,#0d4766);border-color:light-dark(#29a9ea,#4fc3f7);border-style:solid;color:light-dark(#073b56,#e2f5ff)}.bl.anki b{display:inline-flex;align-items:center;gap:5px}.bl.anki svg{width:16px;height:16px;fill:light-dark(#1597dc,#4fc3f7);stroke:none;flex:none}
 .ntx{min-height:150px;max-height:60vh;field-sizing:content}
 .cons .abas button{padding-inline:11px}.janela .rot{margin:16px 0 8px}
+.rico{max-width:75ch;margin-top:8px}.rico h3{font-size:17px;margin:22px 0 8px;color:var(--pri-t)}.rico h3:first-child{margin-top:6px}.rico p{margin:0 0 10px;line-height:1.6}.rl{list-style:disc;padding-inline-start:20px;margin:0 0 12px;display:grid;gap:5px;line-height:1.55}
+.rtb{overflow-x:auto;margin:4px 0 14px;border:1px solid var(--lin2);border-radius:var(--r2)}.rtb table{border-collapse:collapse;width:100%;font-size:15px}.rtb th,.rtb td{text-align:start;padding:9px 12px;border-bottom:1px solid var(--lin2);vertical-align:top;line-height:1.45}.rtb th{background:var(--sup2);font-weight:600}.rtb tr:last-child td{border-bottom:0}@media(max-width:600px){.rtb table{font-size:14px}.rtb th,.rtb td{padding:8px}}
+.rtb table{display:table!important}.rtb thead{display:table-header-group!important}.rtb tbody{display:table-row-group!important}.rtb tr{display:table-row!important;padding:0!important}.rtb th,.rtb td{display:table-cell!important;width:auto!important;white-space:normal}.rtb td::before{content:none!important}
+.rtb tbody td{padding:8px 10px!important}
