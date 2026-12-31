@@ -1,7 +1,13 @@
 /* Revisões: lista programada e revisão guiada (lembrar, praticar, corrigir, fechar). O andamento fica em revisoes/<id>.passos. */
 const pendR=r=>r.status!=='feita'&&r.status!=='ignorada'&&r.status!=='excluida';
 const relN=t=>`<i class="barr" aria-hidden="true"><i></i><i></i><i></i></i>`;
-const relT=(t,c)=>`<span class="rel r${imp(t)}" title="${(100*W[t]).toFixed(2).replace('.',',')}% da prova, estimativa">${relN(t)}${c?IMP[imp(t)]:'Relevância '+IMP[imp(t)].toLowerCase()}</span>`;
+/* três marcas: relT = subtópico na prova inteira; relA = aula na prova inteira; relS = posição do subtópico dentro da aula */
+const nq=q=>(q<.095?q.toFixed(2):q.toFixed(1)).replace('.',',');
+const relX=(i,ti,tx)=>`<span class="rel r${i}" title="${ti}">${relN()}${tx}</span>`;
+const relT=(t,c)=>relX(imp(t),`Na prova inteira: cerca de ${nq(100*W[t])} questão a cada 100. Caiu em ${T[t].c} das ${mil(LIDAS)} questões de 2020 a 2026`,c?IMP[imp(t)]:'Relevância '+IMP[imp(t)].toLowerCase());
+const relA=a=>relX(a.imp,`Na prova inteira: cerca de ${nq(a.q)} a cada 100 questões. Caiu em ${a.c||0} das ${mil(LIDAS)} questões de 2020 a 2026`,IMP[a.imp]);
+const relS=t=>{const p=posT(t);return p?`<span class="pos ${p[0]===1?'p1':''}" title="Comparação só entre os subtópicos de ${esc(T[t].a.nome)}">${p[0]}º de ${p[1]} no tópico</span>`:''};
+const relLeg=`<p class="mut peq leg"><span class="rel r3">${relN()}Alta</span> compara com a prova inteira. <span class="pos">2º de 6 no tópico</span> compara só os subtópicos entre si.</p>`;
 const irRev=id=>{const h='revisao-'+id;if(location.hash.slice(1)===h){render();scrollTo(0,0)}else location.hash=h};
 const saida=s=>s.revisao&&S.revisoes[s.revisao]?'#revisao-'+s.revisao:'#hoje';
 /* tempos: usa a sua média quando já há respostas suficientes */
@@ -21,7 +27,7 @@ function etapas(id){const r=S.revisoes[id],t=r.topico,p=r.passos||{},E=[],cs=car
   else pos('ler',{nome:'Reler o material e as anotações',min:15});
   pos('fim',{nome:'Fechar e marcar a próxima',min:1});return E}
 const tempoRev=id=>Math.round(etapas(id).filter(e=>!e.feito).reduce((a,e)=>a+e.min,0));
-const temRev=t=>[[cardsDe(t).length,'card','cards'],[poolQ(t).length,'questão','questões'],[matDe(t).length,'material','materiais']].filter(x=>x[0]).map(x=>pl(...x)).concat(S.notas[t]?.txt?.trim()?['anotações']:[]);
+const temRev=t=>[[cardsDe(t).length,'card','cards'],[poolQ(t).length,'questão','questões'],[matDe(t).length,'material','materiais']].filter(x=>x[0]).map(x=>pl(...x)).concat(S.notas[t]?.txt?.trim()||linksNt(t).length?['anotações']:[]);
 const matDe=t=>Object.entries(S.materiais).filter(([,m])=>(m.topicos||[]).includes(t)&&/^[\w-]+$/.test(m.arquivo||''));
 const estudoDe=t=>Object.values(S.estudos).filter(e=>(e.topicos||[]).includes(t)).sort((a,b)=>a.dia<b.dia?1:-1)[0];
 const idadeR=r=>{const e=S.feitos[r.topico]?.em||estudoDe(r.topico)?.dia,d=e?dif(e,r.data):0;return d>0?`<span class="tag bor">Revisão de ${pl(d,'dia','dias')}</span>`:''};
@@ -43,10 +49,23 @@ function linhaR([id,r]){const t=r.topico,d=T[t].d,e=estudoDe(t),m=porTopico(linh
 /* revisão guiada */
 let rg={id:''};
 const link=t=>[...String(t||'').matchAll(/https:\/\/[^\s<>"']+/g)].map(m=>`<a href="${esc(m[0])}" target="_blank" rel="noopener">${esc(m[0].replace(/^https:\/\//,'').slice(0,46))}</a>`);
-function consulta(t,abre){const ms=matDe(t),mk=Object.entries(S.marcas).filter(([k,m])=>Q[k]?.t===t&&(m.nota?.trim()||m.imgs?.length)),er=Object.values(S.erros).filter(e=>e.topico===t&&aberto(e)),n=notaTp?.[0]===t?notaTp[1]:S.notas[t]?.txt||'',ob=Object.values(S.estudos).filter(e=>e.obs&&(e.topicos||[]).includes(t));
+/* anotações do tópico em três formas: texto colado (o padrão), PDF e link */
+let abNt='texto';
+const txtNt=t=>notaTp?.[0]===t?notaTp[1]:S.notas[t]?.txt||'', linksNt=t=>S.notas[t]?.links||[];
+const qtNt=t=>(txtNt(t).trim()?1:0)+matDe(t).length+linksNt(t).length;
+function notasT(t){const ms=matDe(t),ls=linksNt(t),n=txtNt(t);
+  return `<h3 class="rot">Minhas anotações</h3><div class="abas" style="margin:0 0 10px">${[['texto','Texto',n.trim()?'✓':''],['pdf','PDF',ms.length||''],['link','Link',ls.length||'']].map(([k,x,c])=>`<button type="button" data-a="ntab" data-v="${k}" aria-pressed="${abNt===k}">${x}${c?` <span class="num peq">${c}</span>`:''}</button>`).join('')}</div>`+
+  (abNt==='texto'?`<textarea class="ntx" data-nt="${t}" id="nt-${t}" aria-label="Texto das minhas anotações deste tópico" placeholder="Cole aqui o texto das suas anotações. Salva sozinho.">${esc(n)}</textarea>${link(n).map(x=>`<p class="peq" style="margin:4px 0 0;overflow-wrap:anywhere">${x}</p>`).join('')}<p class="mut peq" style="margin:6px 0 0">É a forma mais leve e a mais rápida de abrir na revisão.</p>`
+  :abNt==='pdf'?`${ms.map(([,m])=>`<a class="bt mtl" href="${esc(urlArq(m.arquivo))}" target="_blank" rel="noopener">${svg('materiais')}<span>${esc(m.nome)}</span></a>`).join('')||'<p class="peq tx2">Nenhum PDF ligado a este tópico.</p>'}<button type="button" class="txb peq" data-a="rvmat" data-id="${t}">Adicionar PDF deste tópico</button><p class="mut peq" style="margin:6px 0 0">Use quando a imagem importa: esquema, tabela, escrita à mão.</p>`
+  :`${ls.map((l,i)=>`<div class="lin" style="flex-wrap:nowrap;margin-bottom:8px"><a class="bt mtl" style="margin:0" href="${esc(/^https:\/\//.test(l.u)?l.u:'#')}" target="_blank" rel="noopener"><span>${esc(l.n)}<br><span class="mut peq">${esc(l.u.replace(/^https:\/\//,'').split('/')[0])}</span></span></a><button type="button" class="txb peq" data-a="ntlt" data-id="${t}" data-i="${i}">${painel==='nl'+t+i?'Tirar mesmo?':'Tirar'}</button></div>`).join('')||'<p class="peq tx2">Nenhum link neste tópico.</p>'}<label>Endereço<input id="ntl-u" type="url" inputmode="url" placeholder="https://drive.google.com/…"></label><label style="display:block;margin-top:8px">Nome (opcional)<input id="ntl-n" maxlength="80"></label><button type="button" style="margin-top:10px" data-a="ntl" data-id="${t}">Guardar link</button><p class="mut peq" style="margin:6px 0 0">Para material pesado que fica no Google Drive ou no Notion.</p>`)}
+function poeLink(t){let u=$('#ntl-u').value.trim();const n=$('#ntl-n').value.trim();if(u&&!/^[a-z]+:/i.test(u))u='https://'+u;let h='';try{h=new URL(u);if(h.protocol!=='https:'||!h.hostname.includes('.'))h=''}catch{}
+  if(!h)return avisa('Cole o endereço completo, começando com https.');guardaNt();const nm=n||(/drive\.google|docs\.google/.test(h.hostname)?'Google Drive':/notion/.test(h.hostname)?'Notion':h.hostname.replace(/^www\./,''));
+  grava('notas/'+t,{...S.notas[t],links:[...linksNt(t),{n:nm,u:h.href}],em:Date.now()});avisa('Link guardado.');render()}
+function tiraLink(t,i){if(painel!=='nl'+t+i){painel='nl'+t+i;return render()}painel='';guardaNt();grava('notas/'+t,{...S.notas[t],links:linksNt(t).filter((_,k)=>k!==i),em:Date.now()});render()}
+function jNotas(){const t=mod.id;return `<p class="mut peq" style="margin:0">${esc(T[t].d.nome)}</p><h2>${esc(T[t].n+' '+nomeT(t))}</h2>${notasT(t)}<div class="lin" style="justify-content:flex-end;margin-top:18px"><button type="button" class="pri" data-a="modfecha">Pronto</button></div>`}
+function consulta(t,abre){const mk=Object.entries(S.marcas).filter(([k,m])=>Q[k]?.t===t&&(m.nota?.trim()||m.imgs?.length)),er=Object.values(S.erros).filter(e=>e.topico===t&&aberto(e)),ob=Object.values(S.estudos).filter(e=>e.obs&&(e.topicos||[]).includes(t));
   return `<aside class="cx cons"><h2>Para consultar</h2><p class="mut peq">${abre?'Use à vontade nesta etapa.':'Tente lembrar antes de abrir. É o esforço que fixa.'}</p>
-  <h3 class="rot">Materiais</h3>${ms.map(([,m])=>`<a class="bt mtl" href="${esc(urlArq(m.arquivo))}" target="_blank" rel="noopener">${svg('materiais')}<span>${esc(m.nome)}</span></a>`).join('')||'<p class="peq tx2">Nenhum PDF ligado a este tópico.</p>'}<button class="txb peq" data-a="rvmat" data-id="${t}">Adicionar PDF deste tópico</button>
-  <h3 class="rot">Minhas anotações</h3><textarea data-nt="${t}" id="nt-${t}" aria-label="Minhas anotações deste tópico" placeholder="Resumo, macete, link do Drive. Salva sozinho.">${esc(n)}</textarea>${link(n).map(x=>`<p class="peq" style="margin:4px 0 0;overflow-wrap:anywhere">${x}</p>`).join('')}
+  ${notasT(t)}
   ${ob.length?`<details class="q"><summary>Observações dos estudos (${ob.length})</summary>${ob.map(e=>`<p class="peq">${br(e.dia)}: ${esc(e.obs)}</p>`).join('')}</details>`:''}
   ${mk.length?`<details class="q"><summary>Anotações nas questões (${mk.length})</summary>${mk.map(([k,m])=>`<div class="fundo2" style="margin-bottom:8px"><p class="mut peq">${esc(Q[k].conceito)}</p>${m.nota?`<div class="peq">${par(m.nota)}</div>`:''}${fotos(k)}</div>`).join('')}</details>`:''}
   ${er.length?`<details class="q"><summary>O que você já errou aqui (${er.length})</summary><ul class="peq rvl">${er.map(e=>`<li>${esc(e.conceito)}</li>`).join('')}</ul></details>`:''}</aside>`}
@@ -57,7 +76,7 @@ function sugere(id,E){const t=S.revisoes[id].topico,q=E.find(e=>e.k==='q'),c=S.r
 function revisao(){const id=location.hash.slice(9),r=S.revisoes[id];if(!r||!T[r.topico]||r.status==='excluida')return '<div class="vazio"><h2>Revisão não encontrada</h2><a class="bt pri" href="#revisoes">Ver revisões</a></div>';if(rg.id!==id)rg={id,nota:'',pr:'',min:''};
   const t=r.topico,d=T[t].d,E=etapas(id),at=E.find(e=>!e.feito),fa=E.filter(e=>!e.feito).reduce((a,e)=>a+e.min,0),ga=E.reduce((a,e)=>a+e.gasto,0),tot=fa+ga,ses=sesRev(id),m=porTopico(linhas({t}))[t],f=r.status==='feita',foco=INFO[d.id+'|'+T[t].a.n]?.foco;
   if(at&&['corr','ler','lemb'].includes(at.k)&&rg.et!==at.k){rg.et=at.k;rg.t0=Date.now()}
-  const topo=`<p style="margin-bottom:10px"><a href="#revisoes">‹ Todas as revisões</a></p><section class="cx rvt dc" style="${d.st}"><div class="lin" style="align-items:flex-start;flex-wrap:nowrap">${icD(d)}<div class="cresce" style="flex-basis:0"><p class="rvd">${esc(d.nome)}, aula ${esc(T[t].a.n)}</p><h1 style="font-size:26px">${esc(T[t].n+' '+nomeT(t))}</h1><div class="lin" style="margin-top:10px;gap:8px">${relT(t)}${idadeR(r)}${m?`<span class="tag bor">acerto de ${pct(m.c,m.n)} em ${m.n}</span>`:''}</div></div></div>
+  const topo=`<p style="margin-bottom:10px"><a href="#revisoes">‹ Todas as revisões</a></p><section class="cx rvt dc" style="${d.st}"><div class="lin" style="align-items:flex-start;flex-wrap:nowrap">${icD(d)}<div class="cresce" style="flex-basis:0"><p class="rvd">${esc(d.nome)}, aula ${esc(T[t].a.n)}</p><h1 style="font-size:26px">${esc(T[t].n+' '+nomeT(t))}</h1><div class="lin" style="margin-top:10px;gap:8px">${relT(t)}${relS(t)}${idadeR(r)}${m?`<span class="tag bor">acerto de ${pct(m.c,m.n)} em ${m.n}</span>`:''}</div></div></div>
    ${f||r.status==='ignorada'?'':`<div class="rvp">${E.map(e=>`<i class="${e.feito?'f':e===at?'a':''}" style="flex:${Math.max(1.5,e.feito?e.gasto||1:e.min)}"></i>`).join('')}</div><div class="lin entre"><span><b class="num" style="font-size:20px">${hm(Math.max(1,fa))}</b> ${ga>=1?`para terminar, ${hm(ga)} já feitos`:'no total'}</span><span class="tx2 peq">${`se seguir agora, acaba perto das ${new Date(Date.now()+fa*6e4).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`}</span></div>`}</section>`;
   if(f)return topo+`<div class="duasq"><section class="cx vivo"><h2>Revisão concluída em ${brA(r.feitaEm)}</h2><p style="margin:8px 0 14px">${r.total?`${r.acertos} de ${r.total} certas. `:''}${hm(r.min||0)} de revisão.${(x=>x?` O tema volta em ${br(x[1].data)}.`:' Sem outra revisão marcada para este tema.')(nxRev(id,t))}</p><div class="lin"><a class="bt pri" href="#revisoes">Voltar às revisões</a>${ses?`<button data-a="versess" data-id="${esc(ses[0])}">Ver as questões</button>`:''}</div></section>${consulta(t,1)}</div>`;
   if(r.status==='ignorada')return topo+`<div class="vazio"><p>Você marcou esta revisão como ignorada.</p><button class="pri" data-a="rvativa" data-id="${esc(id)}">Reativar</button></div>`;
@@ -80,7 +99,7 @@ function concluiRev(id,pr){const r=S.revisoes[id],E=etapas(id),q=E.find(e=>e.k==
   avisa('Revisão concluída.');rg={id:''};render();scrollTo(0,0)}
 /* anotações por tópico */
 let notaTp=null,ntt;
-function guardaNt(){clearTimeout(ntt);if(!notaTp)return;const[t,x]=notaTp;notaTp=null;grava('notas/'+t,{txt:x,em:Date.now()})}
+function guardaNt(){clearTimeout(ntt);if(!notaTp)return;const[t,x]=notaTp;notaTp=null;grava('notas/'+t,{...S.notas[t],txt:x,em:Date.now()})}
 /* janelas */
 function jNrev(){const a=AULA[mod.disc+'|'+mod.aula];return `<h2>Nova revisão</h2><div class="campos" style="margin-top:14px">${M('Disciplina',`<select id="m-disc" data-m="disc" data-mr>${opD(mod.disc)}</select>`)}${M('Dia',cx('dia',mod.dia,`type="date" required min="${iso()}"`))}${M('Aula',`<select id="m-aula" data-m="aula" data-mr>${opA(mod.disc,mod.aula,'Escolha a aula')}</select>`,'class="tudo"')}${M('Subtópico',`<select id="m-t" data-m="t">${a?op(a.ts.map(t=>[t,T[t].n+' '+nomeT(t)]),mod.t):'<option value="">Escolha a aula antes</option>'}</select>`,'class="tudo"')}</div>${pe('Marcar revisão')}`}
 function jRel(){const t=S.revisoes[mod.id].topico;return `<h2>Relevância na prova</h2><p class="tx2 peq" style="margin:4px 0 14px">${esc(T[t].n+' '+nomeT(t))}. Muda a ordem das revisões, o acerto ponderado e os próximos intervalos.</p><div class="lin">${[3,2,1].map(k=>`<button type="button" data-a="rvrel2" data-v="${k}" class="rel r${k} ${imp(t)===k?'at':''}" aria-pressed="${imp(t)===k}">${relN()}${IMP[k]}</button>`).join('')}</div><div class="lin" style="justify-content:flex-end;margin-top:18px"><button type="button" data-a="modfecha">Fechar</button></div>`}

@@ -11,7 +11,7 @@ function contaT(){
 TELAS.conta=contaT;
 const ctDiz=t=>{ct.m=t;const e=$('#ct-m');if(e)e.textContent=t};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ct]')?.dataset.ct;if(!b||ct.vai)return;
-  if(b==='instala'){const r=await NUVEM.app.instala();return ctDiz(r==='accepted'?'Instalando. O ícone "Estudos" aparece na tela inicial em alguns segundos.':'')}
+  if(b==='instala'){const r=await NUVEM.app.instala();return ctDiz(r==='accepted'?'Instalando. O ícone "Estudo ENAMED" aparece na tela inicial em alguns segundos.':'')}
   if(b==='sair'){if(NUVEM.pendentes())return ctDiz('Há alterações que ainda não subiram. Espere a internet voltar para sair.');return NUVEM.sair()}
   ct.vai=1;render();
   try{if(b==='copia'){const x=await NUVEM.copia(ctDiz);ct.pronta=x;await NUVEM.baixa(`copia-estudos-${iso()}.json`,JSON.stringify(x),'application/json');ajusta({copiaEm:iso()});ctDiz('Cópia feita. Guarde o arquivo fora deste aparelho.')}

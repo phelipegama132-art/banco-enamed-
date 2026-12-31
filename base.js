@@ -1,4 +1,4 @@
-/* Banco de questões ENAMED: dados e contas. Telas em telas.js e questao.js, eventos em app.js.
+/* Estudo ENAMED: dados e contas. Telas em telas.js e questao.js, eventos em app.js.
    Dados (db), tudo só do dono. O número do tópico é o mesmo do Estudei (ex.: obstetricia-1.5).
    questoes/<topico>   {itens:{<id>:{enunciado,alts[],gabarito,porque[],comentario,conceito,card:{f,v},fontes[{nome,url}],origem,verificado,nivel,desatualizada?,
                         tipo?:'fixacao' (sem tipo = ENAMED), uso?:'prova'|'pratica' (fixação), aula?:<id de aulas>, grupo?:'mesmo conceito', tags?:[]}}}
@@ -10,7 +10,7 @@
    sessoes/<id>        {tipo:'revisao'|'treino'|'simulado'|'erros'|'fixacao',titulo,itens[],respostas:{<q>:{e,c,conf,ms,em,dia,t,tp}},inicio,fim,dia,correcao,revisao?,oculto?,tempo?,grifos:{<q>:[{a,b,k,p}]},erroDe:{<item>:<erro>}}
    revisoes/<id>       {topico,data,n,status:'pendente'|'feita'|'ignorada'|'excluida',origem,acertos,total,min,feitaEm,noEstudei,curta?,era?,dif?:'dificil'|'medio'|'bom',
                         passos?:{cards|lemb|q|corr|ler:{f,ms,pulou?,n?,ok?}}, naEst?, ignEst?}   etapas da revisão guiada (revisoes.js)
-   notas/<topico>      {txt,em}                                     anotações dele por tópico
+   notas/<topico>      {txt,links?:[{n:nome,u:https}],em}  texto colado e links; os PDFs ficam em materiais.                                     anotações dele por tópico
    erros/<id>          {topico,q,enunciado,conceito,motivo,origem,de:'revisao'|'treino'|'simulado'|'externo'|'fixacao',status:'aberto'|'dominado',criado,fsrs:{s,d,ult,vence,n}}
    externas/<id>       {topico,total,acertos,dia,origem,obs?}
    pesos/<topico> {imp}   marcas/<questao> {fav,nota,imgs:[{id,leg}]}   sinalizacoes/<questao> {motivo,em,resolvido}
@@ -43,13 +43,23 @@ const T={}, DISC=window.DISCIPLINAS;
 // cores do Estudei dele: ponto e fundo, claro e escuro
 const CORES={"obstetricia": ["#8c3b8f", "#d08ad4", "#f0d9f1", "#491a4b"], "ginecologia": ["#b03468", "#ee86ad", "#fbd5e3", "#5b0b2e"], "pediatria": ["#8a7000", "#e6c94a", "#fbf0b8", "#4d4000"], "medicina-preventiva": ["#2f7a45", "#7fcb93", "#d5efdb", "#1d4a2a"], "cirurgia": ["#0d7566", "#62c9b8", "#cdeee7", "#235b52"], "ortopedia": ["#7d6740", "#d2ba8c", "#efe5d2", "#4a3f2a"], "cardiologia": ["#b52a2a", "#f07c7c", "#fbd6d6", "#650b0b"], "hematologia": ["#8f2f45", "#dd8297", "#f3d3da", "#672231"], "pneumologia": ["#1f7199", "#74c3e6", "#d2ebf7", "#12435a"], "endocrinologia": ["#4d6478", "#a5b9ca", "#dde5ec", "#333739"], "gastroenterologia": ["#a85400", "#f0a052", "#fde0c2", "#703800"], "hepatologia": ["#7d5030", "#cf9f7b", "#eddccf", "#654327"], "nefrologia": ["#996100", "#efb54a", "#fce6b8", "#5e3f00"], "infectologia": ["#5f7008", "#bfd255", "#e8f0bd", "#475211"], "neurologia": ["#64409f", "#b59aea", "#e5dbf7", "#3a2563"], "psiquiatria": ["#4554a0", "#9dabee", "#dce0f8", "#2a3363"], "reumatologia": ["#b04630", "#f3937e", "#fcdad2", "#6a2517"], "dermatologia": ["#a5542c", "#ecab88", "#fae0d2", "#4a2610"], "oftalmologia": ["#19707a", "#6cc4cd", "#d0ecef", "#123f47"], "emergencias-e-geriatria": ["#5a6165", "#b3babd", "#e4e7e8", "#323638"]};
 for(const d of DISC){const c=CORES[d.id]||['#495867','#8fa3b8','#e4e7e8','#323638'];d.st=`--dl:${c[0]};--de:${c[1]};--fl:${c[2]};--fd:${c[3]}`;d.ids=[];
-  for(const a of d.aulas)for(const[n,nome,imp]of a.t){const id=d.id+'-'+n;T[id]={id,n,nome,imp,d,a};d.ids.push(id)}}
-const TODOS=Object.keys(T), PESO=DISC.reduce((s,d)=>s+d.peso,0);
+  for(const a of d.aulas)for(const[n,nome,base,c]of a.t){const id=d.id+'-'+n;T[id]={id,n,nome,base,c:c||0,d,a};d.ids.push(id)}}
+const TODOS=Object.keys(T);
+/* relevância = quantas questões do tema se espera numa prova de 100. 70% vem da contagem nas provas de 2020 a 2026 (T.c, aula.c) e 30% da
+   estimativa antiga (fatia da disciplina repartida por 3, 2, 1), para um tema que não caiu por acaso não virar zero. Na aula, 80% e 20%. */
+const LIDAS=1350, nivel=(q,a,m)=>q>=a?3:q>=m?2:1, QN={3:.45,2:.25,1:.1};
+{const P=DISC.reduce((s,d)=>s+d.peso,0);for(const d of DISC){const s=d.ids.reduce((x,t)=>x+T[t].base,0);
+  for(const t of d.ids){const e=100*d.peso/P*T[t].base/s;T[t].ant=e;T[t].q=.7*100*T[t].c/LIDAS+.3*e;T[t].imp=nivel(T[t].q,1/3,1/6)}
+  for(const a of d.aulas){a.q=.8*100*(a.c||0)/LIDAS+.2*a.t.reduce((x,t)=>x+T[d.id+'-'+t[0]].ant,0);a.imp=nivel(a.q,1.5,.8)}}
+ for(const d of DISC)d.peso=d.ids.reduce((x,t)=>x+T[t].q,0)}
+const PESO=DISC.reduce((s,d)=>s+d.peso,0);
 const imp=t=>S.pesos[t]?.imp||T[t].imp;
+/* posição do subtópico entre os da mesma aula, empates dividem a posição */
+const posT=t=>{const v=T[t].a.t.map(x=>W[T[t].d.id+'-'+x[0]]);return v.length<2?null:[1+v.filter(x=>x>W[t]+1e-9).length,v.length]};
 const rot=t=>T[t]?`${T[t].d.nome} ${T[t].n}`:t, nomeT=t=>T[t]?.nome||t;
 let W={},corte=0;
-function pesos(){ // peso de cada tópico na prova: fatia da disciplina repartida pela importância (3, 2, 1)
-  W={};for(const d of DISC){const s=d.ids.reduce((x,t)=>x+imp(t),0);for(const t of d.ids)W[t]=d.peso/PESO*imp(t)/s}
+function pesos(){ // peso de cada tópico na prova inteira; se ele mudou a relevância na mão, vale o valor típico daquele nível
+  W={};let s=0;for(const t of TODOS){const m=S.pesos[t]?.imp;s+=W[t]=m&&m!==T[t].imp?QN[m]:T[t].q}for(const t of TODOS)W[t]/=s;
   corte=Object.values(W).sort((a,b)=>b-a)[Math.floor(TODOS.length/4)]} // quarto de temas que mais pesa
 
 /* datas locais */

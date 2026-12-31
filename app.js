@@ -59,7 +59,8 @@ app.addEventListener('click',e=>{
   rvver:()=>{const z=sesRev(rg.id),n=z[1].itens.indexOf(id);cur={id:z[0]};poe(n);vai('resolver')},
   rverros:()=>{const z=sesRev(rg.id);for(const k of novosErros(z)){const r=z[1].respostas[k];salvaErro(Q[k],Q[k].conceito,r.conf===1?MOT[4]:MOT[0],z[1],r)}avisa('Erros salvos no caderno.');render()},
   rvnota:()=>{rg.min=$('#rv-min').value;rg.nota=v;rg.pr='';render()},rvprox:()=>{rg.min=$('#rv-min').value;rg.pr=v;render()},rvconclui:()=>concluiRev(rg.id,v),
-  rvmat:()=>{mt={...mt,tops:[id],d:[T[id].d.id]};vai('materiais')},
+  ntab:()=>{guardaNt();abNt=v;painel='';render()},ntl:()=>poeLink(id),ntlt:()=>tiraLink(id,i),modnotas:()=>abreMod({j:'notas',id}),
+  rvmat:()=>{mod=null;guardaNt();mt={...mt,tops:[id],d:[T[id].d.id]};vai('materiais')},
   flcomeca:()=>flComeca(flashHoje().todos),flvira:()=>{fl.vira=1;render()},flnota:()=>flNota(+b.dataset.c),flsai:()=>{const k=fl.rev;fl=null;k?irRev(k):render()},flab:()=>{ffl.a=ffl.a===v?'':v;render()},
   fltreina:()=>flComeca(emb(Object.keys(S.flash).filter(k=>{const c=S.flash[k];return vivo(c)&&T[c.t].d.id+'|'+T[c.t].a.n===v}))),flpausa:()=>{grava('flash/'+id,{sus:!S.flash[id].sus},'update');render()},
   modcard:()=>abreMod(novoCard(id,b.dataset.aula)),flanki:()=>baixaCards(Object.values(S.flash).filter(c=>T[c.t]).map(c=>[c.f,c.v]),'flashcards-anki.txt'),
@@ -132,7 +133,7 @@ app.addEventListener('change',e=>{const x=e.target,id=x.id,v=x.type==='checkbox'
  if(id==='mp-feito'||id==='mp-rev'){mostraP[id.slice(3)]=v;render()}if(id==='hsim'){hsim=+v}if(id==='novosdia'){ajustaP({novosDia:+v});render()}
  if(/^fh-/.test(id)){const k=id.slice(3);if((k==='de'||k==='ate')&&v&&v<'2020')return;fh[k]=v;if(k==='p'&&v==='livre'&&!fh.de){fh.de=mais(iso(),-6);fh.ate=iso()}maxH=60;render()}if(id==='ffl-d'){ffl.d=v;render()}
  if(x.dataset.par)$('#'+x.dataset.par).innerHTML=opT(v);
- if(x.dataset.imp){grava('pesos/'+x.dataset.imp,{imp:+v});avisa('Importância atualizada.');render()}
+ if(x.dataset.imp){grava('pesos/'+x.dataset.imp,{imp:+v});avisa('Relevância atualizada.');render()}
  if(/^ft-/.test(id)&&id!=='ft-n'){ft[id.slice(3)]=v;if(id==='ft-d')ft.t='';guardaFt();render()}
  if(x.dataset.mm){grava('mentoria/'+x.dataset.mm,{marcas:{[x.dataset.i]:v}},'update');render()}
  if(id==='rv-d'||id==='rv-i'){rv[id.slice(3)]=v;render()}
